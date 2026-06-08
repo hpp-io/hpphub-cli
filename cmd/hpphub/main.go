@@ -13,6 +13,7 @@ import (
 	"github.com/hpp-io/hpphub-cli/internal/auth"
 	"github.com/hpp-io/hpphub-cli/internal/config"
 	"github.com/hpp-io/hpphub-cli/internal/openclaw"
+	"github.com/hpp-io/hpphub-cli/internal/topup"
 	"github.com/spf13/cobra"
 )
 
@@ -36,6 +37,7 @@ func newCLI() *cobra.Command {
 		modelsCmd(),
 		launchCmd(),
 		setupCmd(),
+		topupCmd(),
 		uninstallCmd(),
 	)
 
@@ -582,6 +584,39 @@ func setupTelegram() error {
 	fmt.Println("  Send a message to your bot in Telegram to test it.")
 
 	return nil
+}
+
+// ─── topup ──────────────────────────────────────────────────
+
+func topupCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "topup <subcommand>",
+		Short: "Manage x402 credit auto-top-up",
+	}
+	cmd.AddCommand(topupSetupCmd())
+	return cmd
+}
+
+func topupSetupCmd() *cobra.Command {
+	var o topup.Options
+	cmd := &cobra.Command{
+		Use:   "setup",
+		Short: "Configure credit auto-top-up from your existing login",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return topup.Setup(o)
+		},
+	}
+	f := cmd.Flags()
+	f.StringVar(&o.HubURL, "hub-url", "", "Hub URL (default: from login)")
+	f.StringVar(&o.Safe, "safe", "", "Safe address that funds payments")
+	f.StringVar(&o.ResourceServer, "resource-server", "", "Upstream MCP resource server URL")
+	f.StringVar(&o.RPC, "rpc", "", "HPP RPC URL")
+	f.StringVar(&o.Network, "network", "", "CAIP-2 network id (e.g. eip155:181228)")
+	f.BoolVar(&o.EnableAuto, "enable-auto", false, "Also enable periodic auto-top-up")
+	f.Float64Var(&o.Watermark, "watermark", 2, "Auto-top-up when remaining credit is below this")
+	f.Float64Var(&o.Target, "target", 5, "Auto-top-up up to this balance")
+	f.BoolVar(&o.DryRun, "dry-run", false, "Preview changes without writing")
+	return cmd
 }
 
 // ─── uninstall ──────────────────────────────────────────────

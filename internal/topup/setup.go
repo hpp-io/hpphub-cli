@@ -119,19 +119,29 @@ func Setup(o Options) error {
 			args = a
 		}
 	}
+	env := map[string]any{
+		"DELEGATE_PRIVATE_KEY":     reuse("DELEGATE_PRIVATE_KEY", delegateKeychainURI),
+		"SAFE_ADDRESS":             safe,
+		"ALLOWANCE_MODULE_ADDRESS": reuse("ALLOWANCE_MODULE_ADDRESS", defaultAllowanceModule),
+		"USDCE_ADDRESS":            reuse("USDCE_ADDRESS", defaultUSDCe),
+		"RESOURCE_SERVER_URL":      resourceServer,
+		"HPP_RPC_URL":              reuse("HPP_RPC_URL", rpc),
+		"HPP_NETWORK":              reuse("HPP_NETWORK", network),
+		"LOG_LEVEL":                reuse("LOG_LEVEL", "info"),
+	}
+	// Omit empty optionals — an empty string fails the bridge's url/address
+	// validation. RESOURCE_SERVER_URL is optional (local-tools-only when
+	// unset); SAFE_ADDRESS is only needed for Safe-funded autoTopup.
+	if resourceServer == "" {
+		delete(env, "RESOURCE_SERVER_URL")
+	}
+	if safe == "" {
+		delete(env, "SAFE_ADDRESS")
+	}
 	srv := map[string]any{
 		"command": command,
 		"args":    args,
-		"env": map[string]any{
-			"DELEGATE_PRIVATE_KEY":     reuse("DELEGATE_PRIVATE_KEY", delegateKeychainURI),
-			"SAFE_ADDRESS":             safe,
-			"ALLOWANCE_MODULE_ADDRESS": reuse("ALLOWANCE_MODULE_ADDRESS", defaultAllowanceModule),
-			"USDCE_ADDRESS":            reuse("USDCE_ADDRESS", defaultUSDCe),
-			"RESOURCE_SERVER_URL":      resourceServer,
-			"HPP_RPC_URL":              reuse("HPP_RPC_URL", rpc),
-			"HPP_NETWORK":              reuse("HPP_NETWORK", network),
-			"LOG_LEVEL":                reuse("LOG_LEVEL", "info"),
-		},
+		"env":     env,
 	}
 	servers["hpp-x402"] = srv
 
@@ -192,17 +202,19 @@ func printSummary(host string, env map[string]any, safe, resourceServer string, 
 	fmt.Println("\nNext steps:")
 	n := 1
 	if dk, _ := env["DELEGATE_PRIVATE_KEY"].(string); dk == delegateKeychainURI {
-		fmt.Printf("  %d. Create the payment wallet key:\n", n)
+		fmt.Printf("  %d. Create the payment wallet key (prints the delegate ADDRESS — you need it next):\n", n)
 		fmt.Printf("       npx -y -p %s hpp-x402-keychain generate\n", bridgePackage)
 		n++
 	}
 	if safe == "" {
-		fmt.Printf("  %d. Set up a Safe (https://safe.hpp.io), fund it, authorize the delegate,\n", n)
-		fmt.Printf("     then re-run with --safe <address>.\n")
+		fmt.Printf("  %d. Fund payments — either:\n", n)
+		fmt.Printf("     a) send USDC.e directly to the delegate address (simplest), or\n")
+		fmt.Printf("     b) set up a Safe (https://safe.hpp.io), authorize the delegate with a\n")
+		fmt.Printf("        daily allowance, fund it, then re-run with --safe <address>.\n")
 		n++
 	}
 	if resourceServer == "" {
-		fmt.Println("  ! --resource-server <url> is required for the bridge to start (set and re-run).")
+		fmt.Println("  (optional) paid compute/MCP tools need an upstream server — set --resource-server <url>.")
 	}
 	fmt.Printf("  %d. Restart the gateway:  openclaw gateway restart\n", n)
 }

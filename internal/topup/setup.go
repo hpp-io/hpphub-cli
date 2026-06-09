@@ -177,7 +177,12 @@ func Setup(o Options) error {
 		}
 	}
 
-	printSummary(host, srv["env"].(map[string]any), safe, resourceServer, o.EnableAuto)
+	// Ensure the delegate payment key exists (best-effort: generates it in the
+	// OS keychain via the bridge tool if missing) and surface the address —
+	// the user needs it to fund/register on a Safe.
+	delegateAddr, _ := ensureDelegateAddress(true)
+
+	printSummary(host, safe, resourceServer, delegateAddr, o.EnableAuto)
 	return nil
 }
 
@@ -192,31 +197,35 @@ func heartbeatTask(hub string, watermark, target float64) string {
 `, base, watermark, base, target, watermark)
 }
 
-func printSummary(host string, env map[string]any, safe, resourceServer string, auto bool) {
+func printSummary(host, safe, resourceServer, delegateAddr string, auto bool) {
 	fmt.Println("✓ credit auto-top-up configured")
 	fmt.Printf("  • policy: host %s (auth uses your existing hpphub login)\n", host)
 	fmt.Println("  • openclaw: bridge registered (mcp.servers.hpp-x402)")
+	if delegateAddr != "" {
+		fmt.Printf("  • payment wallet (delegate): %s\n", delegateAddr)
+	}
 	if auto {
 		fmt.Println("  • auto-top-up: enabled (HEARTBEAT.md)")
 	}
 	fmt.Println("\nNext steps:")
 	n := 1
-	if dk, _ := env["DELEGATE_PRIVATE_KEY"].(string); dk == delegateKeychainURI {
-		fmt.Printf("  %d. Create the payment wallet key (prints the delegate ADDRESS — you need it next):\n", n)
+	if delegateAddr == "" {
+		fmt.Printf("  %d. Create the payment wallet key (prints the delegate ADDRESS):\n", n)
 		fmt.Printf("       npx -y -p %s hpp-x402-keychain generate\n", bridgePackage)
 		n++
 	}
 	if safe == "" {
 		fmt.Printf("  %d. Fund payments — either:\n", n)
-		fmt.Printf("     a) send USDC.e directly to the delegate address (simplest), or\n")
-		fmt.Printf("     b) set up a Safe (https://safe.hpp.io), authorize the delegate with a\n")
-		fmt.Printf("        daily allowance, fund it, then re-run with --safe <address>.\n")
+		fmt.Printf("     a) send USDC.e directly to the delegate address above (simplest), or\n")
+		fmt.Printf("     b) Safe daily-cap: register the delegate + set an allowance + fund the Safe\n")
+		fmt.Printf("        (npx -y -p %s hpp-x402-safe-setup --help), then re-run with --safe <address>.\n", bridgePackage)
 		n++
 	}
 	if resourceServer == "" {
 		fmt.Println("  (optional) paid compute/MCP tools need an upstream server — set --resource-server <url>.")
 	}
 	fmt.Printf("  %d. Restart the gateway:  openclaw gateway restart\n", n)
+	fmt.Println("\nVerify anytime:  hpphub topup status")
 }
 
 // ---- helpers ----

@@ -593,7 +593,20 @@ func topupCmd() *cobra.Command {
 		Use:   "topup <subcommand>",
 		Short: "Manage x402 credit auto-top-up",
 	}
-	cmd.AddCommand(topupSetupCmd())
+	cmd.AddCommand(topupSetupCmd(), topupStatusCmd())
+	return cmd
+}
+
+func topupStatusCmd() *cobra.Command {
+	var hubURL string
+	cmd := &cobra.Command{
+		Use:   "status",
+		Short: "Check whether credit auto-top-up is wired and working",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return topup.Status(hubURL)
+		},
+	}
+	cmd.Flags().StringVar(&hubURL, "hub-url", "", "Hub URL to check (default: from login)")
 	return cmd
 }
 

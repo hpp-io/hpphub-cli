@@ -177,10 +177,10 @@ func Setup(o Options) error {
 		}
 	}
 
-	// Ensure the delegate payment key exists (best-effort: generates it in the
-	// OS keychain via the bridge tool if missing) and surface the address —
-	// the user needs it to fund/register on a Safe.
-	delegateAddr, _ := ensureDelegateAddress(true)
+	// Resolve the delegate payment key (best-effort): keep an existing key,
+	// or let the user generate/import one. Surface the address — needed to
+	// fund/register on a Safe.
+	delegateAddr, _ := resolveDelegate(isTTY())
 
 	printSummary(host, safe, resourceServer, delegateAddr, o.EnableAuto)
 	return nil

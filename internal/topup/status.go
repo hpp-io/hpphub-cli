@@ -50,9 +50,9 @@ func Status(hubOverride string) error {
 	}
 
 	// delegate key
-	addr, kerr := ensureDelegateAddress(false)
-	if kerr != nil {
-		fmt.Println("  ✗ delegate key: not set — run: npx -y -p " + bridgePackage + " hpp-x402-keychain generate")
+	addr := keychainShow()
+	if addr == "" {
+		fmt.Println("  ✗ delegate key: not set — run 'hpphub topup setup'")
 	} else {
 		fmt.Printf("  ✓ delegate key: %s\n", addr)
 	}

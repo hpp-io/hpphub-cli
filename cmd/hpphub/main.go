@@ -625,6 +625,8 @@ func topupSetupCmd() *cobra.Command {
 	f.StringVar(&o.ResourceServer, "resource-server", "", "Upstream MCP resource server URL")
 	f.StringVar(&o.RPC, "rpc", "", "HPP RPC URL")
 	f.StringVar(&o.Network, "network", "", "CAIP-2 network id (e.g. eip155:181228)")
+	f.StringVar(&o.USDCe, "usdce", "", "USDC.e token address (override; defaults to HPP Sepolia)")
+	f.StringVar(&o.AllowanceMod, "allowance-module", "", "AllowanceModule address (override; defaults to HPP Sepolia)")
 	f.BoolVar(&o.EnableAuto, "enable-auto", false, "Also enable periodic auto-top-up")
 	f.Float64Var(&o.Watermark, "watermark", 2, "Auto-top-up when remaining credit is below this")
 	f.Float64Var(&o.Target, "target", 5, "Auto-top-up up to this balance")

@@ -40,6 +40,8 @@ type Options struct {
 	ResourceServer string
 	RPC            string
 	Network        string
+	USDCe          string
+	AllowanceMod   string
 	EnableAuto     bool
 	Watermark      float64
 	Target         float64
@@ -122,8 +124,8 @@ func Setup(o Options) error {
 	env := map[string]any{
 		"DELEGATE_PRIVATE_KEY":     reuse("DELEGATE_PRIVATE_KEY", delegateKeychainURI),
 		"SAFE_ADDRESS":             safe,
-		"ALLOWANCE_MODULE_ADDRESS": reuse("ALLOWANCE_MODULE_ADDRESS", defaultAllowanceModule),
-		"USDCE_ADDRESS":            reuse("USDCE_ADDRESS", defaultUSDCe),
+		"ALLOWANCE_MODULE_ADDRESS": orDefault(o.AllowanceMod, reuse("ALLOWANCE_MODULE_ADDRESS", defaultAllowanceModule)),
+		"USDCE_ADDRESS":            orDefault(o.USDCe, reuse("USDCE_ADDRESS", defaultUSDCe)),
 		"RESOURCE_SERVER_URL":      resourceServer,
 		"HPP_RPC_URL":              reuse("HPP_RPC_URL", rpc),
 		"HPP_NETWORK":              reuse("HPP_NETWORK", network),
